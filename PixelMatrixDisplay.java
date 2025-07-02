@@ -25,12 +25,13 @@ public class PixelMatrixDisplay extends JPanel {
         // Init grid
         for (int y = 0; y < HEIGHT; y++) {
             for (int x = 0; x < WIDTH; x++) {
-                grid[y][x] = PixelType.EMPTY;
+                grid[y][x] = PixelType.DIRT;
             }
         }
 
         // Register rules
         ruleMap.put(PixelType.DIRT, new DirtRule());
+        ruleMap.put(PixelType.PLANT, new ForestRule());
 
         // Mouse input
         MouseAdapter mouseAdapter = new MouseAdapter() {
