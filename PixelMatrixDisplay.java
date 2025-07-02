@@ -6,9 +6,9 @@ import java.util.Map;
 
 public class PixelMatrixDisplay extends JPanel {
 
-    public static final int WIDTH = 50;
+    public static final int WIDTH = 100;
     public static final int HEIGHT = 50;
-    public static final int CELL_SIZE = 10;
+    //public static final int CELL_SIZE = 10;
 
     enum PixelType {
         EMPTY, FIRE, WATER, PLANT, DIRT, FOREST
@@ -39,8 +39,10 @@ public class PixelMatrixDisplay extends JPanel {
             @Override public void mouseDragged(MouseEvent e) { paintCell(e); }
 
             private void paintCell(MouseEvent e) {
-                int cx = e.getX() / CELL_SIZE;
-                int cy = e.getY() / CELL_SIZE;
+                int cellSize = Math.min(getWidth() / WIDTH, getHeight() / HEIGHT);
+                int cx = e.getX() / cellSize;
+                int cy = e.getY() / cellSize;
+
                 int radius = brushSize / 2;
 
                 for (int dy = -radius; dy <= radius; dy++) {
@@ -81,6 +83,9 @@ public class PixelMatrixDisplay extends JPanel {
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
+
+        int CELL_SIZE = Math.min(getWidth() / WIDTH, getHeight() / HEIGHT);
+
         for (int y = 0; y < HEIGHT; y++) {
             for (int x = 0; x < WIDTH; x++) {
                 g.setColor(getColor(grid[y][x]));
@@ -105,7 +110,7 @@ public class PixelMatrixDisplay extends JPanel {
     public static void main(String[] args) {
         JFrame frame = new JFrame("Pixel Matrix Simulation");
         PixelMatrixDisplay panel = new PixelMatrixDisplay();
-        panel.setPreferredSize(new Dimension(WIDTH * CELL_SIZE, HEIGHT * CELL_SIZE));
+        //panel.setPreferredSize(new Dimension(WIDTH * CELL_SIZE, HEIGHT * CELL_SIZE));
 
         JPanel toolPanel = new JPanel();
         toolPanel.setLayout(new BoxLayout(toolPanel, BoxLayout.Y_AXIS));
