@@ -1,0 +1,8 @@
+<component name="ArtifactManager">
+  <artifact type="jar" name="Biome_GameOfLife:jar">
+    <output-path>$PROJECT_DIR$/out/artifacts/Biome_GameOfLife_jar</output-path>
+    <root id="archive" name="Biome_GameOfLife.jar">
+      <element id="module-output" name="Biome_GameOfLife" />
+    </root>
+  </artifact>
+</component>
