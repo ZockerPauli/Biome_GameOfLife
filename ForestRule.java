@@ -4,10 +4,10 @@ class ForestRule implements Rule {
     private final Random rand = new Random();
 
     @Override
-    public PixelMatrixDisplay.PixelType apply(int x, int y, PixelMatrixDisplay.PixelType[][] grid, GlobalParameters params) {
-        PixelMatrixDisplay.PixelType current = grid[y][x];
+    public PixelMatrixDisplay.Pixel apply(int x, int y, PixelMatrixDisplay.Pixel[][] grid, GlobalParameters params) {
+        PixelMatrixDisplay.Pixel current = grid[y][x];
 
-        if (current != PixelMatrixDisplay.PixelType.PLANT) {
+        if (current.type != PixelMatrixDisplay.PixelType.PLANT) {
             return current; // Only act on PLANT pixels
         }
 
@@ -27,7 +27,7 @@ class ForestRule implements Rule {
         }
 
         if (rand.nextDouble() < chance) {
-            return PixelMatrixDisplay.PixelType.FOREST;
+            return new PixelMatrixDisplay.Pixel(PixelMatrixDisplay.PixelType.FOREST, 0);
         }
 
         return current;

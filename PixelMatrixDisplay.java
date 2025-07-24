@@ -8,13 +8,27 @@ public class PixelMatrixDisplay extends JPanel {
 
     public static final int WIDTH = 100;
     public static final int HEIGHT = 50;
-    //public static final int CELL_SIZE = 10;
 
     enum PixelType {
         EMPTY, FIRE, WATER, PLANT, DIRT, FOREST
     }
 
-    public PixelType[][] grid = new PixelType[HEIGHT][WIDTH];
+    public static class Pixel {
+        public PixelType type;
+        public int age;
+
+        public Pixel(PixelType type) {
+            this.type = type;
+            this.age = 0;
+        }
+
+        public Pixel(PixelType type, int age) {
+            this.type = type;
+            this.age = age;
+        }
+    }
+
+    public Pixel[][] grid = new Pixel[HEIGHT][WIDTH];
     public PixelType currentType = PixelType.FIRE;
     public int brushSize = 1;
 
@@ -25,13 +39,15 @@ public class PixelMatrixDisplay extends JPanel {
         // Init grid
         for (int y = 0; y < HEIGHT; y++) {
             for (int x = 0; x < WIDTH; x++) {
-                grid[y][x] = PixelType.DIRT;
+                grid[y][x] = new Pixel(PixelType.DIRT);
             }
         }
 
         // Register rules
         ruleMap.put(PixelType.DIRT, new DirtRule());
         ruleMap.put(PixelType.PLANT, new ForestRule());
+        ruleMap.put(PixelType.FOREST, new FireRule());
+        ruleMap.put(PixelType.FIRE, new FireRule());
 
         // Mouse input
         MouseAdapter mouseAdapter = new MouseAdapter() {
@@ -50,7 +66,7 @@ public class PixelMatrixDisplay extends JPanel {
                         int x = cx + dx;
                         int y = cy + dy;
                         if (x >= 0 && x < WIDTH && y >= 0 && y < HEIGHT) {
-                            grid[y][x] = currentType;
+                            grid[y][x] = new Pixel(currentType);
                         }
                     }
                 }
@@ -66,12 +82,12 @@ public class PixelMatrixDisplay extends JPanel {
     }
 
     private void updateSimulation() {
-        PixelType[][] newGrid = new PixelType[HEIGHT][WIDTH];
+        Pixel[][] newGrid = new Pixel[HEIGHT][WIDTH];
 
         for (int y = 0; y < HEIGHT; y++) {
             for (int x = 0; x < WIDTH; x++) {
-                PixelType current = grid[y][x];
-                Rule rule = ruleMap.getOrDefault(current, (xx, yy, g, p) -> current);
+                Pixel current = grid[y][x];
+                Rule rule = ruleMap.getOrDefault(current.type, (xx, yy, g, p) -> current);
                 newGrid[y][x] = rule.apply(x, y, grid, globalParams);
             }
         }
@@ -88,9 +104,9 @@ public class PixelMatrixDisplay extends JPanel {
 
         for (int y = 0; y < HEIGHT; y++) {
             for (int x = 0; x < WIDTH; x++) {
-                g.setColor(getColor(grid[y][x]));
+                g.setColor(getColor(grid[y][x].type));
                 g.fillRect(x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE);
-                g.setColor(Color.GRAY);
+                g.setColor(new Color(180, 180, 180));
                 g.drawRect(x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE);
             }
         }
@@ -98,45 +114,89 @@ public class PixelMatrixDisplay extends JPanel {
 
     public Color getColor(PixelType type) {
         return switch (type) {
-            case EMPTY -> Color.WHITE;
-            case FIRE -> Color.RED;
-            case WATER -> new Color(173, 216, 230);
-            case PLANT -> new Color(144, 238, 144);
-            case DIRT -> new Color(139, 69, 19);
-            case FOREST -> new Color(0, 100, 0);
+            case EMPTY -> new Color(220, 220, 220);
+            case FIRE -> new Color(255, 100, 100);
+            case WATER -> new Color(100, 170, 255);
+            case PLANT -> new Color(120, 200, 120);
+            case DIRT -> new Color(140, 100, 80);
+            case FOREST -> new Color(90, 150, 90);
         };
     }
 
     public static void main(String[] args) {
         JFrame frame = new JFrame("Pixel Matrix Simulation");
         PixelMatrixDisplay panel = new PixelMatrixDisplay();
-        //panel.setPreferredSize(new Dimension(WIDTH * CELL_SIZE, HEIGHT * CELL_SIZE));
 
+        // TOOLPANEL with modern styling
         JPanel toolPanel = new JPanel();
         toolPanel.setLayout(new BoxLayout(toolPanel, BoxLayout.Y_AXIS));
+        toolPanel.setBackground(new Color(190, 190, 190));
+        toolPanel.setPreferredSize(new Dimension(200, 600));
+
+        JLabel label = new JLabel("Elemente:");
+        styleLabel(label);
+        toolPanel.add(label);
 
         for (PixelType type : PixelType.values()) {
-            JButton btn = new JButton(type.name());
-            btn.setBackground(panel.getColor(type));
-            btn.setOpaque(true);
-            btn.setBorderPainted(false);
+            if (type == PixelType.EMPTY) continue;
+            JButton btn = createStyledButton(type.name(), panel.getColor(type));
             btn.addActionListener(e -> panel.currentType = type);
+            toolPanel.add(Box.createVerticalStrut(6));
             toolPanel.add(btn);
         }
 
-        toolPanel.add(Box.createVerticalStrut(10));
-        toolPanel.add(new JLabel("Brush Size:"));
-        JComboBox<String> brushSelector = new JComboBox<>(new String[]{"1", "3", "5"});
-        brushSelector.setSelectedIndex(0);
-        brushSelector.addActionListener(e -> panel.brushSize = Integer.parseInt((String) brushSelector.getSelectedItem()));
-        toolPanel.add(brushSelector);
+        toolPanel.add(Box.createVerticalStrut(12));
+
+        JLabel brushLabel = new JLabel("Pinselgröße:");
+        styleLabel(brushLabel);
+        toolPanel.add(brushLabel);
+
+        JSlider brushSizeSlider = new JSlider(JSlider.HORIZONTAL, 1, 10, 1);
+        brushSizeSlider.setMajorTickSpacing(1);
+        brushSizeSlider.setPaintTicks(true);
+        brushSizeSlider.setPaintLabels(true);
+        brushSizeSlider.setSnapToTicks(true);
+        brushSizeSlider.setBackground(new Color(190, 190, 190));
+        brushSizeSlider.setAlignmentX(Component.CENTER_ALIGNMENT);
+        brushSizeSlider.addChangeListener(e -> panel.brushSize = brushSizeSlider.getValue());
+        toolPanel.add(brushSizeSlider);
+
+        toolPanel.add(Box.createVerticalStrut(20));
+
+        JButton clearBtn = createStyledButton("Zurücksetzen", new Color(150, 150, 150));
+        clearBtn.addActionListener(e -> {
+            for (int y = 0; y < HEIGHT; y++)
+                for (int x = 0; x < WIDTH; x++)
+                    panel.grid[y][x] = new Pixel(PixelType.DIRT);
+            panel.repaint();
+        });
+        toolPanel.add(clearBtn);
 
         frame.setLayout(new BorderLayout());
-        frame.add(toolPanel, BorderLayout.WEST);
+        frame.add(toolPanel, BorderLayout.EAST);
         frame.add(panel, BorderLayout.CENTER);
-        frame.pack();
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.setSize(1000, 700);
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
+    }
+
+    private static JButton createStyledButton(String text, Color bg) {
+        JButton btn = new JButton(text);
+        btn.setFocusPainted(false);
+        btn.setBackground(bg);
+        btn.setForeground(Color.BLACK);
+        btn.setFont(new Font("SansSerif", Font.BOLD, 12));
+        btn.setPreferredSize(new Dimension(160, 30));
+        btn.setMaximumSize(new Dimension(160, 30));
+        btn.setAlignmentX(Component.CENTER_ALIGNMENT);
+        return btn;
+    }
+
+    private static void styleLabel(JLabel label) {
+        label.setForeground(Color.DARK_GRAY);
+        label.setFont(new Font("SansSerif", Font.BOLD, 13));
+        label.setBorder(BorderFactory.createEmptyBorder(5, 0, 5, 0));
+        label.setAlignmentX(Component.CENTER_ALIGNMENT);
     }
 }
