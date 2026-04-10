@@ -3,8 +3,8 @@ interface Rule {
 
     default int countNeighbors(PixelMatrixDisplay.Pixel[][] grid, int x, int y, PixelMatrixDisplay.PixelType target) {
         int count = 0;
-        for (int dy = -1; dy <= 1; dy++) {
-            for (int dx = -1; dx <= 1; dx++) {
+        for (int dy = -2; dy <= 2; dy++) {
+            for (int dx = -2; dx <= 2; dx++) {
                 if (dx == 0 && dy == 0) continue;
                 int nx = x + dx, ny = y + dy;
                 if (nx >= 0 && nx < grid[0].length && ny >= 0 && ny < grid.length) {

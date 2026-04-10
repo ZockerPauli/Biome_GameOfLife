@@ -1,13 +1,13 @@
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
-import java.util.HashMap;
-import java.util.Map;
+
 
 public class PixelMatrixDisplay extends JPanel {
 
-    public static final int WIDTH = 100;
-    public static final int HEIGHT = 50;
+    public static final int WIDTH = 730;
+    public static final int HEIGHT = 500;
+    public final EcoRules ecoRules = new EcoRules();
 
     enum PixelType {
         EMPTY, FIRE, WATER, PLANT, DIRT, FOREST
@@ -33,9 +33,20 @@ public class PixelMatrixDisplay extends JPanel {
     public int brushSize = 1;
 
     private final GlobalParameters globalParams = new GlobalParameters();
-    private final Map<PixelType, Rule> ruleMap = new HashMap<>();
+
+    private final PlantRule plantRule = new PlantRule();
+    private final ForestRule forestRule = new ForestRule();
+    private final FireRule fireRule = new FireRule();
+
+    private JButton pauseBtn;
+    private boolean running = false;
+    private Timer timer;
 
     public PixelMatrixDisplay() {
+
+
+        globalParams.display = this;
+
         // Init grid
         for (int y = 0; y < HEIGHT; y++) {
             for (int x = 0; x < WIDTH; x++) {
@@ -43,11 +54,8 @@ public class PixelMatrixDisplay extends JPanel {
             }
         }
 
-        // Register rules
-        ruleMap.put(PixelType.DIRT, new DirtRule());
-        ruleMap.put(PixelType.PLANT, new ForestRule());
-        ruleMap.put(PixelType.FOREST, new FireRule());
-        ruleMap.put(PixelType.FIRE, new FireRule());
+
+
 
         // Mouse input
         MouseAdapter mouseAdapter = new MouseAdapter() {
@@ -77,18 +85,51 @@ public class PixelMatrixDisplay extends JPanel {
         addMouseMotionListener(mouseAdapter);
 
         // Timer for simulation update
-        Timer timer = new Timer(200, e -> updateSimulation());
-        timer.start();
+        timer = new Timer(10, e ->{
+            updateSimulation();
+        });
+
+    }
+
+    private void toggleSimulation(){
+        if(running){
+            timer.stop();
+            running=false;
+            pauseBtn.setText("Start");
+        }
+        else{
+            timer.start();
+            running=true;
+            pauseBtn.setText("Pause");
+        }
+
     }
 
     private void updateSimulation() {
+
         Pixel[][] newGrid = new Pixel[HEIGHT][WIDTH];
 
         for (int y = 0; y < HEIGHT; y++) {
             for (int x = 0; x < WIDTH; x++) {
+
                 Pixel current = grid[y][x];
-                Rule rule = ruleMap.getOrDefault(current.type, (xx, yy, g, p) -> current);
-                newGrid[y][x] = rule.apply(x, y, grid, globalParams);
+
+                Pixel result = current;
+
+                Pixel plantResult = plantRule.apply(x, y, grid, globalParams);
+                Pixel forestResult = forestRule.apply(x, y, grid, globalParams);
+                Pixel fireResult = fireRule.apply(x, y, grid, globalParams);
+
+                // simple priority system (important!)
+                if (fireResult.type != current.type) {
+                    result = fireResult;
+                } else if (forestResult.type != current.type) {
+                    result = forestResult;
+                } else if (plantResult.type != current.type) {
+                    result = plantResult;
+                }
+
+                newGrid[y][x] = result;
             }
         }
 
@@ -107,7 +148,7 @@ public class PixelMatrixDisplay extends JPanel {
                 g.setColor(getColor(grid[y][x].type));
                 g.fillRect(x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE);
                 g.setColor(new Color(180, 180, 180));
-                g.drawRect(x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+                //g.drawRect(x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE);
             }
         }
     }
@@ -127,6 +168,8 @@ public class PixelMatrixDisplay extends JPanel {
         JFrame frame = new JFrame("Pixel Matrix Simulation");
         PixelMatrixDisplay panel = new PixelMatrixDisplay();
 
+        new IntroWindow(panel);
+
         // TOOLPANEL with modern styling
         JPanel toolPanel = new JPanel();
         toolPanel.setLayout(new BoxLayout(toolPanel, BoxLayout.Y_AXIS));
@@ -136,6 +179,17 @@ public class PixelMatrixDisplay extends JPanel {
         JLabel label = new JLabel("Elemente:");
         styleLabel(label);
         toolPanel.add(label);
+
+
+        JButton editorBtn  = createStyledButton("Growth Parameters", new Color(180, 180, 250));
+        editorBtn.addActionListener(e ->new EcoEditorWindow(panel));
+        toolPanel.add(Box.createVerticalStrut(10));
+        toolPanel.add(editorBtn );
+
+        panel.pauseBtn = createStyledButton("Start", new Color(180, 180, 250));
+        panel.pauseBtn.addActionListener(e -> panel.toggleSimulation());
+        toolPanel.add(Box.createVerticalStrut(10));
+        toolPanel.add(panel.pauseBtn);
 
         for (PixelType type : PixelType.values()) {
             if (type == PixelType.EMPTY) continue;
@@ -179,6 +233,8 @@ public class PixelMatrixDisplay extends JPanel {
         frame.setSize(1000, 700);
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
+
+        new IntroWindow(panel);
     }
 
     private static JButton createStyledButton(String text, Color bg) {

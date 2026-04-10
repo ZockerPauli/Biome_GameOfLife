@@ -1,33 +1,37 @@
 import java.util.Random;
 
 class ForestRule implements Rule {
+
     private final Random rand = new Random();
 
     @Override
-    public PixelMatrixDisplay.Pixel apply(int x, int y, PixelMatrixDisplay.Pixel[][] grid, GlobalParameters params) {
+    public PixelMatrixDisplay.Pixel apply(
+            int x, int y,
+            PixelMatrixDisplay.Pixel[][] grid,
+            GlobalParameters params) {
+
         PixelMatrixDisplay.Pixel current = grid[y][x];
 
+        // nur PLANT kann zu FOREST werden
         if (current.type != PixelMatrixDisplay.PixelType.PLANT) {
-            return current; // Only act on PLANT pixels
+            return current;
         }
+
+        //get parameteres form ecoRules class
+        EcoRules.ForestRules r = params.display.ecoRules.forest;
 
         int plantNeighbors = countNeighbors(grid, x, y, PixelMatrixDisplay.PixelType.PLANT);
         int forestNeighbors = countNeighbors(grid, x, y, PixelMatrixDisplay.PixelType.FOREST);
+        int waterNeighbors = countNeighbors(grid, x, y, PixelMatrixDisplay.PixelType.WATER);
 
-        //boolean conditionMet = plantNeighbors >= 7 || forestNeighbors >= 1;
+        double chance = r.baseGrowth;
 
-        double chance = 0;
-
-        if(plantNeighbors >= 7){
-            chance = chance + 0.0001;
-        }
-
-        if(forestNeighbors >= 1){
-            chance = chance + 0.01 * forestNeighbors;
-        }
+        chance += plantNeighbors * r.plantBoost;
+        chance += forestNeighbors * r.forestBoost;
+        chance += waterNeighbors * r.waterBoost;
 
         if (rand.nextDouble() < chance) {
-            return new PixelMatrixDisplay.Pixel(PixelMatrixDisplay.PixelType.FOREST, 0);
+            return new PixelMatrixDisplay.Pixel(PixelMatrixDisplay.PixelType.FOREST);
         }
 
         return current;
